@@ -1,0 +1,16 @@
+{
+  "name": "bible-verse-topics",
+  "version": "1.0.0",
+  "description": "Parse and normalise Bible references (\"jn 3v16\" -> \"John 3:16\") and look up curated Bible verses by topic: anxiety, forgiveness, hope and 26 more.",
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "files": ["src", "data", "LICENSE", "DATA-LICENSE.md"],
+  "scripts": { "test": "node --test test/test.js" },
+  "keywords": ["bible", "bible-verses", "scripture", "bible-reference", "verse-parser", "osis", "christian", "topics", "dataset"],
+  "homepage": "https://holyalgorithm.app/data",
+  "repository": { "type": "git", "url": "git+https://github.com/azyryaev-ux/bible-verse-topics.git" },
+  "bugs": { "url": "https://github.com/azyryaev-ux/bible-verse-topics/issues" },
+  "author": "Holy Algorithm (https://holyalgorithm.app)",
+  "license": "MIT AND CC-BY-4.0",
+  "engines": { "node": ">=16" }
+}
