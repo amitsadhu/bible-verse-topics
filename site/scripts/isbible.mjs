@@ -75,7 +75,7 @@ const crumbs = (h1) => `<nav class="crumbs" aria-label="Breadcrumb"><a href="/">
 pagesIn.forEach((p, i) => {
   const related = [1, 2, 3, 4].map((k) => pagesIn[(i + k * 7) % pagesIn.length]).filter((x) => x.slug !== p.slug);
   const body = `<header class="page-head">${crumbs(p.h1)}<p class="eyebrow">Is it in the Bible?</p><h1>${esc(p.h1)}</h1></header>
-<p class="answer">${badge(p)}${esc(p.answer[0])}</p>
+<p class="answer">${esc(p.answer[0])}</p>
 ${p.answer.slice(1).map((a) => `<p>${esc(a)}</p>`).join('\n')}
 <h2>What the Bible actually says</h2>
 ${toolbar}
