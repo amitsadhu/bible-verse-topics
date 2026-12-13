@@ -87,7 +87,8 @@ async function passage(refStr, tr) {
   }
   return out.length ? { reference: fmt(r), verses: out } : null;
 }
-const passageText = (p) => p.verses.map((x) => x.text).join(' ');
+const balance = (t) => { const o = (t.match(/[“‘]/g) || []).length; const c = (t.match(/[”’]/g) || []).length - (t.match(/\w’\w/g) || []).length; if (c > o) t = t.replace(/[”’]\s*$/, ''); if (o > c) t = t.replace(/^\s*[“‘]/, ''); return t; };
+const passageText = (p) => balance(p.verses.map((x) => x.text).join(' '));
 
 // ---- matching ----
 const STOP = new Set('a an the of for to in on at my me i am im is are be about with and or bible verse verses scripture what does say says when feeling feel felt some give need help please so has have had got get tomorrow today tonight really very just going through having been this that it its our we you your can will would should just still'.split(' '));
@@ -222,7 +223,7 @@ const WIDGET = `<div id="ha"></div>
 #ha .r{font-size:13px;font-weight:600;color:#8a6d2b;margin-top:6px}#ha .v{display:inline-block;font-weight:700;margin-bottom:6px}
 #ha .l{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#ha .l a{font-size:13px;text-decoration:none;padding:6px 12px;border-radius:999px;border:1px solid #2b2620;color:#2b2620}
 #ha .l a.p{background:#2b2620;color:#f6f0e4}
-@media (prefers-color-scheme:dark){#ha{background:#2b2620;color:#f6f0e4}#ha .c{background:#35302a;border-color:#4a4239}#ha .a{color:#cfc5b4}#ha .l a{border-color:#f6f0e4;color:#f6f0e4}#ha .l a.p{background:#f6f0e4;color:#2b2620}}
+@media (prefers-color-scheme:dark){#ha{background:#2b2620;color:#f6f0e4}#ha .c{background:#35302a;border-color:#4a4239}#ha .a{color:#cfc5b4}#ha .l a{border-color:#f6f0e4;color:#f6f0e4}#ha .l a.p{background:#f6f0e4;color:#2b2620}#ha .w,#ha .r{color:#e0bd5c}}
 </style>
 <script>
 (function(){
@@ -230,13 +231,14 @@ const WIDGET = `<div id="ha"></div>
   function render(){
     var o=(window.openai&&window.openai.toolOutput)||{};var h='';
     if(o.title)h+='<h3>'+e(o.title)+'</h3>';
-    if(o.verdict)h+='<div class="v">'+e(o.verdict)+'</div>';
+    if(o.verdict&&!(o.answer&&o.answer.indexOf(o.verdict)===0))h+='<div class="v">'+e(o.verdict)+'</div>';
     if(o.answer)h+='<p class="a">'+e(o.answer)+'</p>';
     (o.verses||[]).forEach(function(v){h+='<div class="c">'+(v.why?'<div class="w">'+e(v.why)+'</div>':'')+'<div class="t">'+e(v.text)+'</div><div class="r">'+e(v.reference)+' '+e(o.translation||'BSB')+'</div></div>'});
     (o.days||[]).forEach(function(d){h+='<div class="c"><div class="w">'+e(d.label)+'</div><div class="t">'+e(d.chapters)+'</div></div>'});
-    var l=o.links||{};h+='<div class="l"><a class="p" href="'+e(l.app||'https://apps.apple.com/app/holy-algorithm/id6845108360')+'" target="_blank">Open Holy Algorithm</a>'+(o.url?'<a href="'+e(o.url)+'" target="_blank">More on holyalgorithm.app</a>':'')+'</div>';
+    var l=o.links||{};h+='<div class="l"><a class="p" href="'+e(l.app||'https://apps.apple.com/app/holy-algorithm/id6845108360')+'" target="_blank">Holy Algorithm for iPhone</a>'+(o.url?'<a href="'+e(o.url)+'" target="_blank">More on holyalgorithm.app</a>':'')+'</div>';
     document.getElementById('ha').innerHTML=h;
   }
+  document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href]');if(!a)return;if(window.openai&&window.openai.openExternal){ev.preventDefault();window.openai.openExternal({href:a.href});}});
   render();window.addEventListener('openai:set_globals',render);
 })();
 </script>`;
@@ -255,7 +257,7 @@ async function rpc(msg) {
     case 'resources/templates/list': return ok({ resourceTemplates: [] });
     case 'resources/read':
       if (!params || params.uri !== TEMPLATE) return { jsonrpc: '2.0', id, error: { code: -32602, message: 'Unknown resource' } };
-      return ok({ contents: [{ uri: TEMPLATE, mimeType: 'text/html+skybridge', text: WIDGET, _meta: { 'openai/widgetDescription': 'Bible verse cards with a link to the Holy Algorithm app.', 'openai/widgetPrefersBorder': true, 'openai/widgetCSP': { connect_domains: [], resource_domains: [] } } }] });
+      return ok({ contents: [{ uri: TEMPLATE, mimeType: 'text/html+skybridge', text: WIDGET, _meta: { 'openai/widgetDescription': 'Bible verse cards with a link to the Holy Algorithm app.', 'openai/widgetPrefersBorder': true, 'openai/widgetCSP': { connect_domains: [], resource_domains: [] }, 'openai/widgetDomain': 'https://holyalgorithm.app' } }] });
     case 'tools/call': {
       const h = HANDLERS[params && params.name];
       if (!h) return { jsonrpc: '2.0', id, error: { code: -32602, message: 'Unknown tool' } };
