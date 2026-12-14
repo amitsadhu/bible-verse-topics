@@ -4,10 +4,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 const dist = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'dist');
 const file = path.join(dist, 'index.html');
 const OLD = '"sameAs":["https://apps.apple.com/app/holy-algorithm/id6845108360"]';
-const NEW = '"sameAs":["https://apps.apple.com/app/holy-algorithm/id6845108360","https://www.producthunt.com/products/holy-algorithm","https://www.crunchbase.com/organization/holy-algorithm","https://github.com/azyryaev-ux/bible-verse-topics","https://doi.org/10.5281/zenodo.25138091","https://huggingface.co/datasets/alexanderselavy40/holy-algorithm-bible-topics"]';
+const NEW = '"sameAs":["https://apps.apple.com/app/holy-algorithm/id6845108360","https://www.producthunt.com/products/holy-algorithm","https://www.crunchbase.com/organization/holy-algorithm","https://github.com/azyryaev-ux/bible-verse-topics","https://doi.org/10.5281/zenodo.25138091","https://huggingface.co/datasets/alexanderselavy40/holy-algorithm-bible-topics","https://www.pinterest.com/holyalgorithm/"]';
 const s0 = fs.readFileSync(file, 'utf8');
 if (s0.split(OLD).length !== 2) throw new Error('sameas: expected exactly one sameAs on the home page');
 fs.writeFileSync(file, s0.replace(OLD, NEW));
@@ -177,6 +178,7 @@ ${others.map((g) => block(g.title, g.items, ids[g.title])).join('\n')}
 }
 
 const UI_CSS = [
+  '.updated{margin:.15rem 0 1.4rem;font:500 .82rem var(--sans);color:var(--muted)}',
   '.tree{overflow:hidden}',
   '.tree-grid{display:grid;gap:2.5rem;align-items:center}',
   '@media (min-width:860px){.tree-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:4rem}}',
@@ -298,6 +300,27 @@ const LINKS = [
 const extra = new Map();
 for (const [target, label, sources] of LINKS) for (const src of sources) { if (!extra.has(src)) extra.set(src, []); extra.get(src).push([target, label]); }
 
+// AI-search freshness (14 Dec 2026): dateModified only moves when a page's main text changes. Hashes and dates
+// are kept in site/data/content-dates.json at a pinned commit; a page whose text differs gets the build date.
+const PIN = 'https://raw.githubusercontent.com/azyryaev-ux/bible-verse-topics/08dd0a8137feebbc06c19a4349b8fa7101e1689b/site/';
+const TODAY = new Date().toISOString().slice(0, 10);
+let DATES = {};
+try { const r = await fetch(PIN + 'data/content-dates.json'); if (r.ok) DATES = await r.json(); } catch {}
+const OUT = {};
+const MON_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MON_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const human = (d, es) => { const [y, m, dd] = d.split('-').map(Number); return es ? `Actualizado el ${dd} de ${MON_ES[m - 1]} de ${y}` : `Updated ${dd} ${MON_EN[m - 1]} ${y}`; };
+// Organisation logo as a 512px PNG (search engines prefer a raster logo to an SVG favicon).
+try {
+  const r = await fetch(PIN + 'media/logo-512.png');
+  if (r.ok) {
+    fs.mkdirSync(path.join(dist, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(dist, 'assets', 'logo.png'), Buffer.from(await r.arrayBuffer()));
+    const hf = path.join(dist, 'index.html');
+    fs.writeFileSync(hf, fs.readFileSync(hf, 'utf8').split('"logo":"https://holyalgorithm.app/favicon.svg"').join('"logo":"https://holyalgorithm.app/assets/logo.png"'));
+  }
+} catch {}
+let dated = 0;
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.html') ? [path.join(d, e.name)] : []));
 const ldRe = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g;
 let n = 0; let titles = 0; let links = 0;
@@ -305,20 +328,37 @@ for (const f of walk(dist)) {
   const slug = path.relative(dist, f).replace(/\.html$/, '').replace(/\\/g, '/');
   let s = fs.readFileSync(f, 'utf8');
   const before = s;
+  const mainM = before.match(/<main[\s\S]*?<\/main>/);
+  const ch = mainM ? createHash('sha1').update(mainM[0].replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 12) : null;
+  const mod = ch && DATES[slug] && DATES[slug][0] === ch ? DATES[slug][1] : TODAY;
+  if (ch) OUT[slug] = [ch, mod];
+  let crumbs = 0; let pageDate = null;
   s = s.replace(ldRe, (all, js) => {
     let d; try { d = JSON.parse(js); } catch { return all; }
-    if (!Array.isArray(d['@graph'])) return all;
-    let crumbs = 0;
-    d['@graph'] = d['@graph'].filter((x) => (x['@type'] === 'BreadcrumbList' ? crumbs++ === 0 : true));
+    const g = Array.isArray(d['@graph']) ? d['@graph'] : null;
+    if (!g) {
+      if (d['@type'] === 'BreadcrumbList' && crumbs++ > 0) return '';
+      return all;
+    }
+    d['@graph'] = g.filter((x) => (x['@type'] === 'BreadcrumbList' ? crumbs++ === 0 : true));
     for (const x of d['@graph']) {
       if (x['@type'] === 'Article' || x['@type'] === 'BlogPosting') {
         if (!x.author) x.author = ORG;
         if (!x.publisher) x.publisher = ORG;
         if (!x.datePublished) x.datePublished = published(slug);
       }
+      if (ch && ['Article', 'BlogPosting', 'CollectionPage'].includes(x['@type'])) {
+        const dm = x.datePublished && x.datePublished > mod ? x.datePublished : mod;
+        x.dateModified = dm; pageDate = dm;
+      }
     }
     return `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`;
   });
+  if (pageDate && !/class="updated"|Last updated|Última actualización/.test(s)) {
+    const es = /<html[^>]*lang="es/.test(s);
+    const mi = s.indexOf('<main'); const hi = mi < 0 ? -1 : s.indexOf('</h1>', mi);
+    if (hi > 0) { s = s.slice(0, hi + 5) + `\n<p class="updated"><time datetime="${pageDate}">${human(pageDate, es)}</time></p>` + s.slice(hi + 5); dated++; }
+  }
   s = s.replace(/<title>([^<]*)<\/title>/, (all, t) => {
     const short = t.replace(/ \| Holy Algorithm$/, '');
     if (t.length > 65 && short !== t) { titles++; return `<title>${short}</title>`; }
@@ -338,3 +378,5 @@ for (const f of walk(dist)) {
   if (s !== before) { fs.writeFileSync(f, s); n++; }
 }
 console.log(`sameas: home page sameAs updated; audit fixes on ${n} pages (${titles} titles shortened, ${links} links added).`);
+if (process.env.HA_DATES_OUT) fs.writeFileSync(process.env.HA_DATES_OUT, JSON.stringify(OUT, null, 0));
+console.log(`dates: ${Object.keys(DATES).length} known pages; ${dated} pages show a visible updated date; ${Object.values(OUT).filter((v) => v[1] !== TODAY).length} kept an earlier date.`);
