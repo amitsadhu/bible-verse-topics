@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 const dist = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'dist');
 const file = path.join(dist, 'index.html');
 const OLD = '"sameAs":["https://apps.apple.com/app/holy-algorithm/id6845108360"]';
-const NEW = '"sameAs":["https://apps.apple.com/app/holy-algorithm/id6845108360","https://www.producthunt.com/products/holy-algorithm","https://www.crunchbase.com/organization/holy-algorithm","https://github.com/azyryaev-ux/bible-verse-topics","https://doi.org/10.5281/zenodo.25138091","https://huggingface.co/datasets/alexanderselavy40/holy-algorithm-bible-topics","https://www.pinterest.com/holyalgorithm/"]';
+const NEW = '"sameAs":["https://apps.apple.com/app/holy-algorithm/id6845108360","https://www.producthunt.com/products/holy-algorithm","https://www.crunchbase.com/organization/holy-algorithm","https://github.com/azyryaev-ux/bible-verse-topics","https://doi.org/10.5281/zenodo.25138091","https://huggingface.co/datasets/alexanderselavy40/holy-algorithm-bible-topics","https://www.pinterest.com/holyalgorithm/","https://www.wikidata.org/wiki/Q142572445"]';
 const s0 = fs.readFileSync(file, 'utf8');
 if (s0.split(OLD).length !== 2) throw new Error('sameas: expected exactly one sameAs on the home page');
 fs.writeFileSync(file, s0.replace(OLD, NEW));
