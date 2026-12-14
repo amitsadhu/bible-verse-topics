@@ -138,6 +138,34 @@ ${others.map((g) => block(g.title, g.items, ids[g.title])).join('\n')}
     }
     home = home.slice(0, ts) + sec2;
   }
+  // Reading tree preview (14 Dec 2026): coming-soon section before the verse-card gallery. Video loads only when scrolled into view.
+  {
+    const TM = 'https://cdn.jsdelivr.net/gh/azyryaev-ux/bible-verse-topics@8cc4c5f32684ad245e3b4d0a7f370ac5a0f46971/site/media/';
+    const tree = `<section class="section tree" id="tree"><div class="wrap wide tree-grid">
+  <div class="tree-copy">
+    <p class="eyebrow"><span class="soon">Coming soon</span></p>
+    <h2>Watch your Bible grow.</h2>
+    <p class="tree-lede">Your reading becomes a living tree. Each of the 66 books is a branch, every chapter you read grows its leaves, and a finished book bears gold fruit.</p>
+    <ul class="tree-facts" role="list">
+      <li><b>66</b><span>branches, one for each book</span></li>
+      <li><b>1,189</b><span>chapters, each one a leaf</span></li>
+      <li><b>Gold</b><span>fruit when you finish a book</span></li>
+    </ul>
+    <p class="tree-note">Coming in a future update to Holy Algorithm for iPhone.</p>
+    <div class="tree-cta">${badge}</div>
+  </div>
+  <figure class="tree-media">
+    <video class="tree-video" muted loop playsinline preload="none" width="720" height="900" poster="${TM}tree-poster.webp" aria-label="A bare tree grows leaves and gold fruit as all 66 books of the Bible are read" data-src="${TM}tree-grow.mp4"></video>
+    <figcaption>Preview of the reading tree, still in development.</figcaption>
+  </figure>
+</div></section>
+`;
+    const gAnchor = '<section class="section band" id="shared">';
+    if (!home.includes(gAnchor)) throw new Error('ui: gallery anchor missing for tree section');
+    home = home.replace(gAnchor, () => tree + gAnchor);
+    const treeJs = `<script>(function(){var v=document.querySelector('.tree-video');if(!v)return;var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(rm||!('IntersectionObserver' in window))return;var on=false;new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){if(!on){v.src=v.dataset.src;on=true}var p=v.play();if(p&&p.catch)p.catch(function(){})}else if(on){v.pause()}})},{rootMargin:'200px 0px'}).observe(v)})()</script>`;
+    home = home.replace('</body>', () => treeJs + '\n</body>');
+  }
   const phoneJs = `<script>(function(){var f=document.querySelector('.phone .feed');if(!f||!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches)return;var stop=false,vis=true;['pointerdown','wheel','touchstart','keydown','focus'].forEach(function(e){f.addEventListener(e,function(){stop=true},{passive:true})});if('IntersectionObserver' in window)new IntersectionObserver(function(x){vis=x[0].isIntersecting}).observe(f);setInterval(function(){if(stop||!vis||document.hidden)return;var h=f.clientHeight,n=Math.round(f.scrollTop/h)+1;if(n*h>=f.scrollHeight-2)n=0;f.scrollTo({top:n*h,behavior:'smooth'})},3800)})()</script>`;
   home = home.replace('</body>', () => phoneJs + '\n</body>');
   fs.writeFileSync(idxF, home);
@@ -149,6 +177,21 @@ ${others.map((g) => block(g.title, g.items, ids[g.title])).join('\n')}
 }
 
 const UI_CSS = [
+  '.tree{overflow:hidden}',
+  '.tree-grid{display:grid;gap:2.5rem;align-items:center}',
+  '@media (min-width:860px){.tree-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:4rem}}',
+  '.tree .soon{display:inline-block;border:1px solid var(--accent);color:var(--accent-text);border-radius:999px;padding:.28rem .8rem;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}',
+  '.tree h2{font-size:clamp(2.2rem,4.6vw,3.6rem);line-height:1.04;margin:.6rem 0 1rem;letter-spacing:-.01em}',
+  '.tree-lede{font-size:1.15rem;line-height:1.55;color:var(--muted);max-width:32rem;margin:0 0 1.75rem}',
+  '.tree-facts{list-style:none;padding:0;margin:0 0 1.5rem;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;max-width:32rem}',
+  '.tree-facts li{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:1rem .9rem}',
+  '.tree-facts b{display:block;font:600 1.5rem/1.1 var(--serif);color:var(--accent-text)}',
+  '.tree-facts span{display:block;margin-top:.35rem;font-size:.82rem;line-height:1.35;color:var(--muted)}',
+  '.tree-note{font-size:.9rem;color:var(--muted);margin:0 0 1.25rem}',
+  '.tree-media{margin:0;justify-self:center;width:100%;max-width:30rem}',
+  '.tree-video{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:28px;background:#cfe0ea;box-shadow:0 2px 6px rgba(43,38,32,.08),0 30px 60px -20px rgba(43,38,32,.35)}',
+  '.tree-media figcaption{margin-top:.75rem;text-align:center;font-size:.8rem;color:var(--muted)}',
+  '@media (max-width:520px){.tree-facts{grid-template-columns:1fr}.tree-facts li{display:flex;align-items:baseline;gap:.6rem;padding:.75rem 1rem}.tree-facts span{margin:0}}',
   '.nav-cta{background:var(--ink);color:var(--bg)!important;padding:.4rem .9rem;border-radius:999px;font-weight:600;font-size:.9rem;white-space:nowrap}',
   '.nav-cta:hover{filter:brightness(1.15)}',
   '.appstore{display:inline-flex;align-items:center;gap:.6rem;min-height:3.1rem;padding:.45rem 1.25rem .45rem 1rem;border-radius:12px;background:#000;color:#fff;text-decoration:none;font:600 1.3rem/1 var(--sans);letter-spacing:-.01em;border:1px solid #000;flex:none}',
