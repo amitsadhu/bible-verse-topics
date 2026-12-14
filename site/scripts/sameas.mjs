@@ -168,6 +168,8 @@ const UI_CSS = [
   '@media (max-width:40rem){.nav a:not(.nav-cta){display:none}#ck{font-size:12.5px!important;padding:8px 12px!important}#ck span{flex:1 1 60%!important}}',
   '#ck button{min-height:34px!important;padding:0 12px!important}',
   'html,body{overflow-x:clip}',
+  '.wrap.wide{width:min(100% - 3rem,80rem)}',
+  '@media (min-width:90rem){.hero{gap:4rem}}',
   '.hero{position:relative;isolation:isolate}',
   '.hero::before{content:"";position:absolute;z-index:-1;right:-6%;top:8%;width:min(620px,90vw);aspect-ratio:1;background:radial-gradient(circle,color-mix(in srgb,var(--accent) 32%,transparent),transparent 62%);filter:blur(6px);pointer-events:none}',
   '@media (max-width:56rem){.hero::before{right:-30%;top:45%}}',
