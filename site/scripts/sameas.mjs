@@ -145,7 +145,7 @@ ${others.map((g) => block(g.title, g.items, ids[g.title])).join('\n')}
     const tree = `<section class="section tree" id="tree"><div class="wrap wide tree-grid">
   <div class="tree-copy">
     <p class="eyebrow"><span class="soon">Coming soon</span></p>
-    <h2>Watch your Bible grow.</h2>
+    <h2>Watch your reading progress grow.</h2>
     <p class="tree-lede">Your reading becomes a living tree. Each of the 66 books is a branch, every chapter you read grows its leaves, and a finished book bears gold fruit.</p>
     <ul class="tree-facts" role="list">
       <li><b>66</b><span>branches, one for each book</span></li>
